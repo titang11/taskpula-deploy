@@ -1,4 +1,5 @@
 name: Deploy TaskPula preview to GitHub Pages
+# Preview pipeline: checkout the repository before packaging the site.
 
 on:
   push:
