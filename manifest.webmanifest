@@ -1,0 +1,17 @@
+{
+  "name": "TaskPula",
+  "short_name": "TaskPula",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f8fb",
+  "theme_color": "#f3f8fb",
+  "description": "TaskPula — research, campaigns, verified tasks, digital growth and community engagement in Botswana.",
+  "icons": [
+    {
+      "src": "./assets/taskpula-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

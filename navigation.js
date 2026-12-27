@@ -1,0 +1,59 @@
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const trigger=$('menuTrigger'),menu=$('commandMenu'),scrim=$('menuScrim'),close=$('menuClose');
+window.taskPulaHasSession=!!window.taskPulaHasSession;
+function syncNavigation(){menu.querySelectorAll('[data-consumer-nav]').forEach(el=>{el.hidden=!!window.taskPulaIsAdmin;});menu.querySelectorAll('[data-guest-nav]').forEach(el=>{el.hidden=!!window.taskPulaHasSession;});menu.querySelectorAll('[data-auth-nav]').forEach(el=>{const locked=!window.taskPulaHasSession;el.disabled=locked;el.setAttribute('aria-disabled',String(locked));el.title=locked?'Sign in to unlock this section':'';const indicator=el.querySelector('em');if(indicator)indicator.textContent=locked?'⊘':'↗';});menu.querySelectorAll('[data-dashboard-nav]').forEach(el=>{el.hidden=!window.taskPulaHasSession||!!window.taskPulaIsAdmin;});menu.querySelectorAll('[data-client-nav]').forEach(el=>{el.hidden=!window.taskPulaIsAdmin;});}
+if(!trigger||!menu||!scrim)return;
+function show(view){
+ const dashboardHero=view==='home';
+ document.body.classList.toggle('taskpula-home-view',dashboardHero);
+ syncNavigation();
+ const hero=document.querySelector('.hero'),auth=$('authPanel'),app=$('appPanel'),admin=$('adminPanel'),circle=$('circlePage'),legal=$('legalPage');
+ [hero,auth,app,admin,circle,legal].forEach(el=>{if(el)el.hidden=true;});
+ if(view==='home'){
+   if(hero)hero.hidden=false;
+   if(window.taskPulaHasSession&&!window.taskPulaIsAdmin&&app){
+     app.hidden=false;
+     app.querySelectorAll('.member-page').forEach(page=>{page.hidden=page.id!=='memberHomePage';});
+     const getStarted=document.querySelector('.hero [data-open-view="join"]');
+     const explore=document.querySelector('.hero [data-open-view="tasks"]');
+     const heroText=document.querySelector('.hero-copy>p:not(.eyebrow)');
+     if(getStarted)getStarted.hidden=true;
+     if(explore)explore.textContent='View my tasks →';
+     if(heroText)heroText.textContent='Your TaskPula activity, rewards and opportunities — together in one place.';
+   }else{
+     if(app)app.hidden=true;
+     const getStarted=document.querySelector('.hero [data-open-view="join"]');
+     const explore=document.querySelector('.hero [data-open-view="tasks"]');
+     const heroText=document.querySelector('.hero-copy>p:not(.eyebrow)');
+     if(getStarted){getStarted.hidden=false;getStarted.dataset.openView='join';getStarted.textContent='Get started →';}
+     if(explore)explore.textContent='Explore opportunities';
+     if(heroText)heroText.textContent='Discover research, brand experiences and real-world tasks. Take part, make an impact and earn rewards when your work is verified.';
+   }
+ }
+ else if(view==='join'){if(auth)auth.hidden=false;}
+ else if(view==='circle'){if(!window.taskPulaHasSession){if(auth)auth.hidden=false;const m=$('authMessage');if(m)m.textContent='Sign in to manage your TaskPula Circle membership.';}else if(circle)circle.hidden=false;}
+ else if(['dashboard','tasks','progress','wallet','profile','research','campaigns','growth','skillup'].includes(view)){
+   if(!window.taskPulaHasSession||!app){if(auth)auth.hidden=false;const m=$('authMessage');if(m)m.textContent='Sign in to access your personal TaskPula workspace.';}
+   else{app.hidden=false;const target=view;const map={dashboard:'memberHomePage',tasks:'tasksPage',progress:'progressPage',wallet:'walletPage',profile:'profilePage',research:'researchPage',campaigns:'campaignsPage',growth:'growthPage',skillup:'skillupPage'};app.querySelectorAll('.member-page').forEach(page=>{page.hidden=page.id!==map[target];});}
+ }
+ else if(view==='admin'){const entry=$('adminEntry');if(entry&&!entry.hidden&&window.taskPulaIsAdmin&&admin){window.taskPulaOpenAdmin?.();}else{if(auth)auth.hidden=false;const m=$('authMessage');if(m)m.textContent='Admin access requires an authorized staff account.';}}
+ document.querySelectorAll('.command-item').forEach(b=>b.classList.toggle('selected',b.dataset.view===view));
+ closeMenu(false);window.dispatchEvent(new CustomEvent('taskpula:viewchange',{detail:{view}}));window.scrollTo({top:0,behavior:'smooth'});
+}
+function openMenu(){if(document.body.classList.contains('admin-mode'))return;syncNavigation();menu.hidden=false;menu.classList.add('open');scrim.hidden=false;trigger.setAttribute('aria-expanded','true');menu.setAttribute('aria-hidden','false');document.body.classList.add('menu-open');close.focus();}
+function closeMenu(restoreFocus=true){menu.classList.remove('open');menu.hidden=true;scrim.hidden=true;trigger.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true');document.body.classList.remove('menu-open');if(restoreFocus)trigger.focus();}
+trigger.addEventListener('click',()=>menu.classList.contains('open')?closeMenu():openMenu());close.addEventListener('click',closeMenu);scrim.addEventListener('click',closeMenu);
+menu.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const items=[...menu.querySelectorAll('button:not([hidden]):not(:disabled)')];if(!items.length)return;const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
+menu.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
+document.querySelectorAll('[data-open-view]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();show(link.dataset.openView);}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+document.querySelectorAll('[data-module-link]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.moduleLink)));
+const brandHome=document.querySelector('.brand');if(brandHome)brandHome.addEventListener('click',e=>{e.preventDefault();show('home');});
+window.taskPulaNavigate=show;
+syncNavigation();
+window.taskPulaNavigate('home');
+
+const experienceScript=document.createElement('script');experienceScript.src='./experience.js';experienceScript.defer=true;document.body.appendChild(experienceScript);
+})();
